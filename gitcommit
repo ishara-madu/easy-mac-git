@@ -5,9 +5,14 @@
 # ==========================================
 
 DEBOUNCE_TIME=60 # තත්පර 60 (විනාඩි 1)ට වෙනස් කර ඇත
-# Load environment variables from .env file if it exists
+# Find script directory
+SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &> /dev/null && pwd)
+
+# Load environment variables from .env file if it exists in current dir or script dir
 if [ -f ".env" ]; then
     export $(grep -v '^#' .env | xargs)
+elif [ -f "$SCRIPT_DIR/.env" ]; then
+    export $(grep -v '^#' "$SCRIPT_DIR/.env" | xargs)
 fi
 
 # Colors for output

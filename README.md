@@ -63,11 +63,39 @@ chmod +x gitinit gitcommit gitpush
 ```
 
 ### 3. Configure Groq API Key
-To use the AI auto-commit feature, create a `.env` file in the root folder of this project and add your Groq API key:
+To use the AI auto-commit feature, create a `.env` file in the root folder of this project (or the folder where the script is installed) and add your Groq API key:
 ```bash
 echo "GROQ_API_KEY=your_groq_api_key_here" > .env
 ```
 *(Note: The `.env` file is listed in `.gitignore` and will never be committed to your repository.)*
+
+---
+
+## 🏠 Global Installation (Use from anywhere)
+If you want to use these scripts globally inside any directory on your Mac, you can move them to your Home directory and set up aliases or add them to your `PATH`.
+
+### Step 1: Move scripts to your Home folder
+Create a directory named `.easy-mac-git` in your Home folder and copy the scripts there:
+```bash
+mkdir -p ~/.easy-mac-git
+cp gitinit gitcommit gitpush .env ~/.easy-mac-git/
+```
+
+### Step 2: Set up command aliases
+Add aliases to your shell configuration (`~/.zshrc` on macOS) so you can run them using simple commands:
+```bash
+# Add these lines to ~/.zshrc
+echo 'alias gitinit="~/.easy-mac-git/gitinit"' >> ~/.zshrc
+echo 'alias gitcommit="~/.easy-mac-git/gitcommit"' >> ~/.zshrc
+echo 'alias gitpush="~/.easy-mac-git/gitpush"' >> ~/.zshrc
+```
+
+### Step 3: Refresh your terminal
+Apply the changes to your current terminal session:
+```bash
+source ~/.zshrc
+```
+Now, you can just type `gitinit`, `gitcommit`, or `gitpush` in **any** folder on your Mac!
 
 ---
 
