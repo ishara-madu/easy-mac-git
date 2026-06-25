@@ -27,7 +27,7 @@ An automated daemon that monitors your project for file changes and automaticall
   - **Countdown UI**: Displays a live visual countdown in the terminal.
 - **Requirements**:
   - Requires `jq` for parsing JSON payload data. Install via Homebrew: `brew install jq`
-  - Requires a Groq API Key (currently hardcoded inside the script).
+  - Requires a Groq API Key (loaded dynamically from the environment or a `.env` file).
 - **How to use**:
   ```bash
   ./gitcommit
@@ -74,11 +74,12 @@ echo "GROQ_API_KEY=your_groq_api_key_here" > .env
 ## 🏠 Global Installation (Use from anywhere)
 If you want to use these scripts globally inside any directory on your Mac, you can move them to your Home directory and set up aliases or add them to your `PATH`.
 
-### Step 1: Move scripts to your Home folder
-Create a directory named `.easy-mac-git` in your Home folder and copy the scripts there:
+### Step 1: Move scripts to your Home folder & make them executable
+Create a directory named `.easy-mac-git` in your Home folder, copy the scripts, and make them executable:
 ```bash
 mkdir -p ~/.easy-mac-git
 cp gitinit gitcommit gitpush .env ~/.easy-mac-git/
+chmod +x ~/.easy-mac-git/gitinit ~/.easy-mac-git/gitcommit ~/.easy-mac-git/gitpush
 ```
 
 ### Step 2: Set up command aliases
