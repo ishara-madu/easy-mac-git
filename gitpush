@@ -1,0 +1,55 @@
+#!/bin/bash
+
+# වර්ණ සැකසීම
+GREEN='\033[0;32m'
+YELLOW='\033[1;33m'
+BLUE='\033[0;34m'
+RED='\033[0;31m'
+NC='\033[0m' # No Color
+
+echo -e "${BLUE}🚀 Starting Smart Git Push...${NC}"
+
+# Remote URL එකක් (GitHub Link) තියෙනවද කියලා බලනවා
+if ! git config --get remote.origin.url > /dev/null; then
+    echo -e "${RED}⚠️ Remote repository (origin) එකක් සොයාගැනීමට නැත. කරුණාකර පළමුව GitHub URL එක Link කරන්න.${NC}"
+    exit 1
+fi
+
+# දැනට ඉන්න ෆෝල්ඩරයේ නම ලබාගැනීම
+CURRENT_FOLDER=$(basename "$PWD")
+
+# දැනට වැඩ කරන Local Branch එකේ නම ලබාගැනීම (සාමාන්‍යයෙන් main)
+CURRENT_BRANCH=$(git rev-parse --abbrev-ref HEAD)
+
+if [ "$CURRENT_FOLDER" == "web" ]; then
+    echo -e "${YELLOW}📁 ෆෝල්ඩරයේ නම 'web' ලෙස හඳුනාගත්තා. 'gh-pages' branch එකට Push කරමින්...${NC}"
+    
+    # Local එකේ gh-pages කියලා branch එකක් තියෙනවද බලනවා
+    if ! git show-ref --quiet refs/heads/gh-pages; then
+        echo -e "${YELLOW}⚠️ 'gh-pages' branch එකක් නැත. එය දැන් අලුතින් නිර්මාණය කරමින් පවතී...${NC}"
+        git branch gh-pages
+    fi
+    
+    # දැනට තියෙන කෝඩ් එක remote එකේ gh-pages එකට යවනවා
+    echo -e "${BLUE}☁️ Pushing to remote 'gh-pages' branch...${NC}"
+    git push origin "$CURRENT_BRANCH:gh-pages"
+    
+    if [ $? -eq 0 ]; then
+        echo -e "${GREEN}✅ සාර්ථකව 'gh-pages' වෙත Push කළා! (දැන් ඔයාගේ වෙබ්සයිට් එක අප්ඩේට් වෙයි)${NC}"
+    else
+        echo -e "${RED}❌ Push කිරීම අසාර්ථකයි. Network එක සහ Access Permissions පරීක්ෂා කරන්න.${NC}"
+    fi
+    
+else
+    echo -e "${BLUE}📁 ෆෝල්ඩරයේ නම '$CURRENT_FOLDER'. 'main' branch එකට Push කරමින්...${NC}"
+    
+    # දැනට තියෙන කෝඩ් එක remote එකේ main එකට යවනවා
+    echo -e "${BLUE}☁️ Pushing to remote 'main' branch...${NC}"
+    git push origin "$CURRENT_BRANCH:main"
+    
+    if [ $? -eq 0 ]; then
+        echo -e "${GREEN}✅ සාර්ථකව 'main' වෙත Push කළා!${NC}"
+    else
+        echo -e "${RED}❌ Push කිරීම අසාර්ථකයි. Network එක සහ Access Permissions පරීක්ෂා කරන්න.${NC}"
+    fi
+fi

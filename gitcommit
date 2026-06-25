@@ -1,0 +1,117 @@
+#!/bin/bash
+
+# ==========================================
+# Auto-Commit with Groq AI (Debounce & Countdown)
+# ==========================================
+
+DEBOUNCE_TIME=60 # තත්පර 60 (විනාඩි 1)ට වෙනස් කර ඇත
+# Load environment variables from .env file if it exists
+if [ -f ".env" ]; then
+    export $(grep -v '^#' .env | xargs)
+fi
+
+# Colors for output
+GREEN='\033[0;32m'
+YELLOW='\033[1;33m'
+BLUE='\033[0;34m'
+RED='\033[0;31m'
+NC='\033[0m'
+
+if [ -z "$GROQ_API_KEY" ]; then
+    echo -e "${RED}❌ Error: GROQ_API_KEY is not set.${NC}"
+    echo -e "${YELLOW}Please set it in your environment or create a .env file:${NC}"
+    echo -e "${BLUE}GROQ_API_KEY=your_groq_api_key_here${NC}"
+    exit 1
+fi
+
+MODEL="llama-3.1-8b-instant"
+
+CHANGES_PENDING=0
+LAST_CHANGE_TIME=0
+
+
+echo -e "${BLUE}🚀 Auto-Commit script started (Debounce: ${DEBOUNCE_TIME}s). Waiting for changes...${NC}"
+
+# කොමිට් කරන ෆන්ක්ෂන් එක
+do_commit() {
+    echo -e "${YELLOW}⏳ කාලය හරි! වෙනස්කම් Groq වෙත යවමින් පවතී...${NC}"
+
+    # සියලුම වෙනස්කම් Add කිරීම
+    git add .
+
+    # වෙනස්කම් වල සාරාංශයක් ගැනීම
+    DIFF=$(git diff --cached)
+
+    if [ -z "$DIFF" ]; then
+        echo -e "${RED}⚠️ කොමිට් කිරීමට තරම් වෙනස්කම් නැත.${NC}"
+        return
+    fi
+
+    # JSON Payload එක ආරක්ෂිතව හැදීම (jq භාවිතයෙන්)
+    JSON_PAYLOAD=$(jq -n --arg diff "$DIFF" --arg model "$MODEL" '{
+        model: $model,
+        messages: [
+            {
+                role: "system",
+                content: "You are an expert developer. Generate a short, single-line Git commit message based on the following code diff. Do NOT include any conversational text, quotes, or markdown. Just the commit message."
+            },
+            {
+                role: "user",
+                content: $diff
+            }
+        ],
+        temperature: 0.3
+    }')
+
+    # Groq API එකට Request එක යැවීම
+    RESPONSE=$(curl -s -X POST "https://api.groq.com/openai/v1/chat/completions" \
+        -H "Authorization: Bearer $GROQ_API_KEY" \
+        -H "Content-Type: application/json" \
+        -d "$JSON_PAYLOAD")
+
+    # ප්‍රතිඵලයෙන් මැසේජ් එක වෙන් කරගැනීම
+    COMMIT_MSG=$(echo "$RESPONSE" | jq -r '.choices[0].message.content' | xargs)
+
+    if [ "$COMMIT_MSG" != "null" ] && [ -n "$COMMIT_MSG" ]; then
+        # කොමිට් කිරීම
+        git commit -m "$COMMIT_MSG" > /dev/null
+        echo -e "${GREEN}✅ සාර්ථකව කොමිට් කළා: \"$COMMIT_MSG\"${NC}"
+    else
+        echo -e "${RED}❌ API දෝෂයක්. කොමිට් මැසේජ් එක ජෙනරේට් වුණේ නැහැ.${NC}"
+        echo "$RESPONSE" # දෝෂය බලාගැනීමට
+    fi
+}
+
+# ප්‍රධාන ලූප් එක
+while true; do
+    if [ $CHANGES_PENDING -eq 0 ]; then
+        # ගිට් වල වෙනස්කම් තියෙනවද බැලීම
+        STATUS=$(git status --porcelain)
+
+        if [ -n "$STATUS" ]; then
+            echo -e "${YELLOW}👀 වෙනසක් හඳුනාගත්තා. ටයිමර් එක ආරම්භ වුණා...${NC}"
+            CHANGES_PENDING=1
+            LAST_CHANGE_TIME=$(date +%s)
+        fi
+    fi
+
+    if [ $CHANGES_PENDING -eq 1 ]; then
+        CURRENT_TIME=$(date +%s)
+        TIME_DIFF=$((CURRENT_TIME - LAST_CHANGE_TIME))
+        REMAINING=$((DEBOUNCE_TIME - TIME_DIFF))
+
+        if [ $REMAINING -gt 0 ]; then
+            # එකම පේළියේ තත්පර ගාණ අඩුවෙන එක පෙන්නීම (\r භාවිතයෙන්)
+            echo -ne "\r${BLUE}⏳ Auto-Commit in: ${REMAINING}s... (නතර කිරීමට Ctrl+C ඔබන්න)\033[K${NC}"
+        else
+            # තත්පර ගාණ ඉවර වුණාම ලයින් එක මකලා කොමිට් එක ආරම්භ කිරීම
+            echo -ne "\r\033[K"
+            do_commit
+            CHANGES_PENDING=0
+            echo -e "${BLUE}🚀 Waiting for new changes...${NC}"
+        fi
+    fi
+
+    # තත්පරයෙන් තත්පරයට ලූප් එක ක්‍රියාත්මක වීම (Smooth Countdown එකක් සඳහා)
+    sleep 1
+done

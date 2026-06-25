@@ -1,0 +1,80 @@
+#!/bin/bash
+
+# Define Colors
+RED='\033[0;31m'
+GREEN='\033[0;32m'
+YELLOW='\033[1;33m'
+BLUE='\033[0;34m'
+CYAN='\033[0;36m'
+NC='\033[0m' # No Color
+
+# Function to handle initialization and setup
+setup_git() {
+    git init > /dev/null 2>&1
+    echo -e "${GREEN}✅ Git initialized successfully.${NC}"
+    
+    echo -e "${CYAN}------------------------------------------------${NC}"
+    # Ask for the URL safely
+    echo -e -n "${YELLOW}🔗 Please paste your GitHub Repository URL [Press Enter to skip]: ${NC}"
+    read REPO_URL
+    
+    if [ -n "$REPO_URL" ]; then
+        git branch -M main > /dev/null 2>&1
+        git remote add origin "$REPO_URL"
+        echo -e "${GREEN}✅ Successfully linked to: $REPO_URL${NC}"
+        echo -e "${BLUE}💡 You are ready to add, commit, and push your files.${NC}"
+    else
+        echo -e "${RED}⚠️ No URL provided. You can add it later using 'git remote add origin <URL>'.${NC}"
+    fi
+}
+
+# Check if .git directory exists
+if [ -d ".git" ]; then
+    # Git is already initialized
+    echo -e "${GREEN}✅ Git is already initialized in this folder.${NC}"
+    
+    REMOTE_URL=$(git config --get remote.origin.url)
+    
+    if [ -z "$REMOTE_URL" ]; then
+        echo -e "${YELLOW}⚠️ However, no Remote (GitHub) URL is currently set.${NC}"
+    else
+        echo -e "${CYAN}🔗 Current Remote URL: $REMOTE_URL${NC}"
+    fi
+    
+    echo -e "${BLUE}------------------------------------------------${NC}"
+    # Ask to remove existing setup safely
+    echo -e -n "${YELLOW}❓ Do you want to REMOVE the current initialization and start fresh? (y/N): ${NC}"
+    read REMOVE_CHOICE
+    
+    if [[ "$REMOVE_CHOICE" == [Yy]* ]]; then
+        rm -rf .git
+        echo -e "${RED}🗑️ Existing Git configuration has been completely removed.${NC}"
+        echo -e "${CYAN}------------------------------------------------${NC}"
+        
+        # Ask to re-initialize safely
+        echo -e -n "${YELLOW}❓ Do you want to initialize a new Git repository now? (Y/n): ${NC}"
+        read REINIT_CHOICE
+        if [[ "$REINIT_CHOICE" == [Yy]* ]] || [[ -z "$REINIT_CHOICE" ]]; then
+            setup_git
+        else
+            echo -e "${BLUE}➡️ Exiting without initializing.${NC}"
+        fi
+    else
+        echo -e "${GREEN}➡️ Continuing with the existing Git setup.${NC}"
+    fi
+
+else
+    # Git is NOT initialized
+    echo -e "${YELLOW}⚠️ Git is NOT initialized in this folder yet.${NC}"
+    echo -e "${CYAN}------------------------------------------------${NC}"
+    
+    # Ask for permission to initialize safely
+    echo -e -n "${YELLOW}❓ Do you want to initialize Git now? (Y/n): ${NC}"
+    read INIT_CHOICE
+    
+    if [[ "$INIT_CHOICE" == [Yy]* ]] || [[ -z "$INIT_CHOICE" ]]; then
+        setup_git
+    else
+        echo -e "${RED}❌ Git initialization skipped.${NC}"
+    fi
+fi
